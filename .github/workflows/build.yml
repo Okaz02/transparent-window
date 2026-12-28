@@ -19,8 +19,22 @@ jobs:
             -scheme TransparentWindow \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
+            -derivedDataPath build-dd \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee build.log
+      - name: Package unsigned IPA
+        run: |
+          APP=build-dd/Build/Products/Debug-iphoneos/TransparentWindow.app
+          ls -la "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r TransparentWindow-unsigned.ipa Payload
+          ls -lh TransparentWindow-unsigned.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TransparentWindow-unsigned-ipa
+          path: TransparentWindow-unsigned.ipa
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
