@@ -25,9 +25,31 @@ import CoreMotion
 // MARK: - 較正（機種ごとにここを直す）
 
 enum Calibration {
-    /// 画面の実寸 [mm]（縦向き: 幅 × 高さ）。機種の仕様から入れる。
-    static let screenWidthMM: Float = 71
-    static let screenHeightMM: Float = 147
+    /// 画面の実寸 [mm]（縦向き: 幅 × 高さ）。
+    /// iOSに物理サイズを返す公開APIは無いので、nativeBounds（px）と
+    /// 機種の公表PPIから計算する。表に無い解像度は iPhone 17e の値を使う。
+    /// 17e: 1170×2532 px / 460 ppi → 64.6 × 139.8 mm
+    static var screenSizeMM: (width: Float, height: Float) {
+        let native = UIScreen.main.nativeBounds.size
+        let w = Float(min(native.width, native.height))
+        let h = Float(max(native.width, native.height))
+        let ppiTable: [String: Float] = [
+            "1170x2532": 460, // 12/12 Pro/13/13 Pro/14/16e/17e
+            "1284x2778": 458, // 12 Pro Max/13 Pro Max/14 Plus
+            "1179x2556": 460, // 14 Pro/15/15 Pro/16
+            "1290x2796": 460, // 14 Pro Max/15 Plus/15 Pro Max/16 Plus
+            "1206x2622": 460, // 16 Pro/17
+            "1320x2868": 460, // 16 Pro Max
+            "1125x2436": 458, // X/XS/11 Pro
+            "1242x2688": 458, // XS Max/11 Pro Max
+            "828x1792": 326,  // XR/11
+            "1080x2340": 476, // 12 mini/13 mini
+        ]
+        let ppi = ppiTable["\(Int(w))x\(Int(h))"] ?? 460
+        return (w / ppi * 25.4, h / ppi * 25.4)
+    }
+    static var screenWidthMM: Float { screenSizeMM.width }
+    static var screenHeightMM: Float { screenSizeMM.height }
     /// 背面カメラから見た画面中心の位置 [mm]。
     /// x: 右が正 / y: 上が正 / z: 画面側（使用者側）が正。
     /// カメラは画面中心から数十mmずれている。ここが合わないと全体がずれる。
