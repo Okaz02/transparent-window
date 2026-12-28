@@ -233,6 +233,15 @@ final class WindowSession: NSObject, ARSessionDelegate, ObservableObject {
     let store = PointStore()
     @Published var hud = "起動中…"
     @Published var faceDetected = false
+    /// 画面中心オフセットの微調整 [mm]（較正用、保存される）
+    @Published var offsetAdjustXMM: Double =
+        UserDefaults.standard.double(forKey: "offsetAdjustXMM") {
+        didSet { UserDefaults.standard.set(offsetAdjustXMM, forKey: "offsetAdjustXMM") }
+    }
+    @Published var offsetAdjustYMM: Double =
+        UserDefaults.standard.double(forKey: "offsetAdjustYMM") {
+        didSet { UserDefaults.standard.set(offsetAdjustYMM, forKey: "offsetAdjustYMM") }
+    }
 
     private(set) var geometry: WindowGeometry?
     private(set) var capturedImage: CVPixelBuffer?
@@ -304,7 +313,8 @@ final class WindowSession: NSObject, ARSessionDelegate, ObservableObject {
         // 縦向きで持つと画像右は画面下、画像上は画面右を向くので、
         // 画面の右/上はカメラ軸から90度回して取る。
         var right = cam.up, up = -cam.right, normal = cam.towardViewer
-        let offset = Calibration.screenCenterFromCameraMM / 1000
+        let offset = (Calibration.screenCenterFromCameraMM
+            + SIMD3<Float>(Float(offsetAdjustXMM), Float(offsetAdjustYMM), 0)) / 1000
         var center = cam.translation
             + right * offset.x + up * offset.y + normal * offset.z
         // スマホの速度を推定し、表示時刻（約16ms先）の画面姿勢へ外挿する。
@@ -966,6 +976,14 @@ struct ContentView: View {
                 Text(session.hud)
                     .font(.footnote.monospaced())
                     .multilineTextAlignment(.center)
+                HStack {
+                    Text("横 \(session.offsetAdjustXMM, specifier: "%.0f")mm")
+                    Slider(value: $session.offsetAdjustXMM, in: -30...30, step: 1)
+                }
+                HStack {
+                    Text("縦 \(session.offsetAdjustYMM, specifier: "%.0f")mm")
+                    Slider(value: $session.offsetAdjustYMM, in: -30...30, step: 1)
+                }
                 Button("保存点をリセット") { session.resetPoints() }
                     .buttonStyle(.bordered)
             }
