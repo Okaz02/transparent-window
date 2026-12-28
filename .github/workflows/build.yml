@@ -16,7 +16,7 @@ jobs:
           set -o pipefail
           xcodebuild \
             -project TransparentWindow.xcodeproj \
-            -target TransparentWindow \
+            -scheme TransparentWindow \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO \
