@@ -300,7 +300,10 @@ final class WindowSession: NSObject, ARSessionDelegate, ObservableObject {
 
     private func makeGeometry(frame: ARFrame, now: TimeInterval) -> WindowGeometry {
         let cam = frame.camera.transform
-        var right = cam.right, up = cam.up, normal = cam.towardViewer
+        // ARKitのカメラ軸は横向き（landscape）基準: x=画像右, y=画像上。
+        // 縦向きで持つと画像右は画面下、画像上は画面右を向くので、
+        // 画面の右/上はカメラ軸から90度回して取る。
+        var right = cam.up, up = -cam.right, normal = cam.towardViewer
         let offset = Calibration.screenCenterFromCameraMM / 1000
         var center = cam.translation
             + right * offset.x + up * offset.y + normal * offset.z
